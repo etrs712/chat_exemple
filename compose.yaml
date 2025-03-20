@@ -1,0 +1,61 @@
+services:
+  mysql:
+    image: "docker.io/library/mysql:8.4"
+    environment:
+      MYSQL_ROOT_PASSWORD_FILE: "/run/secrets/mysql/password"
+    secrets:
+      - source: mysql
+        target: mysql/password
+    volumes:
+      - "./mysql_data:/var/lib/mysql"
+    configs:
+      - source: chat_init
+        target: /docker-entrypoint-initdb.d/chat.sql
+    networks:
+      - demonet
+    healthcheck:
+      test: ["CMD-SHELL", "echo &>/dev/null < /dev/tcp/127.0.0.1/3306 || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+      start_interval: 5s
+
+  chat:
+    image: "registry.gitlab.com/etrs712/exemple_chat/chat:main"
+    build:
+      context: php
+      dockerfile: Dockerfile
+    environment:
+      DBSERVER: "mysql"
+      DBNAME: "chat"
+      DBUSER: "root"
+      DBPASSWORD_FILE: "/run/secrets/mysql/password"
+    secrets:
+      - source: mysql
+        target: mysql/password
+    ports:
+      - 9000:80
+    networks:
+      - demonet
+    healthcheck:
+      test: ["CMD", "/usr/bin/curl", "--head", "-sSf", "http://localhost"]
+      interval: 15s
+      timeout: 15s
+      retries: 3
+      start_period: 30s
+      start_interval: 5s
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+networks:
+  demonet:
+
+secrets:
+  mysql:
+    file: ./passwd
+
+configs:
+  chat_init:
+    file: ./chat.mysql
