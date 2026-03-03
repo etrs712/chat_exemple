@@ -8,6 +8,12 @@
 
 	// Features to add to the dev container. More info: https://containers.dev/features.
 	// "features": {},
+	"containerEnv": {
+	  "DBSERVER": "127.0.0.1",
+	  "DBNAME": "chat",
+	  "DBUSER": "root",
+	  "DBPASSWORD": "mariadb"
+	},
 
 	// For use with PHP or Apache (e.g.php -S localhost:8080 or apache2ctl start)
 	"forwardPorts": [8080, 3306]
