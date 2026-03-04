@@ -1,0 +1,28 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    ":assignee(stalb)",
+    "config:recommended",
+    "local>stalb/renovatebot//presets/generic"
+  ],
+  "baseBranchPatterns": [
+    "docker",
+    "k8s"
+  ],
+  "packageRules": [
+    {
+      "description": "Disable docker updates on feature/k8s branch",
+      "matchBaseBranches": ["k8s"],
+      "matchDatasources": ["docker"],
+      "enabled": false
+    },
+    {
+      "description": "Enable docker updates for redis on feature/k8s branch",
+      "matchBaseBranches": ["k8s"],
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["docker.io/library/redis"],
+      "groupName": "redis docker image",
+      "enabled": true
+    }
+  ]
+}
