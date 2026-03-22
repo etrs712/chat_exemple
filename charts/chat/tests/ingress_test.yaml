@@ -1,0 +1,115 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/helm-unittest/helm-unittest/main/schema/helm-testsuite.json
+suite: test-no-ingress
+templates:
+  - "ingress.yaml"
+tests:
+  - it: do not create an ingress by default
+    asserts:
+      - containsDocument:
+          apiVersion: networking.k8s.io/v1
+          kind: Ingress
+        not: true
+  - it: do not create an ingress if not enabled
+    set:
+      ingress.enabled: false
+    asserts:
+      - containsDocument:
+          apiVersion: networking.k8s.io/v1
+          kind: Ingress
+        not: true
+---
+suite: test-ingress
+templates:
+  - "ingress.yaml"
+set:
+  ingress.enabled: true
+  ingress.hosts:
+    - host: chat.example.com
+      paths:
+        - path: /
+tests:
+  - it: create an ingress when enabled
+    asserts:
+      - containsDocument:
+          apiVersion: networking.k8s.io/v1
+          kind: Ingress
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: metadata.name
+          value: "RELEASE-NAME-chat"
+      - notExists:
+          path: spec.ingressClassName
+      - contains:
+          path: spec.rules
+          content:
+            host: chat.example.com
+            http:
+              paths:
+                - path: /
+                  pathType: Prefix
+                  backend:
+                    service:
+                      name: RELEASE-NAME-chat
+                      port:
+                        number: 80
+  - it: allow to define an ingress class name
+    set:
+      ingress.className: traefik
+    asserts:
+      - equal:
+          path: spec.ingressClassName
+          value: "traefik"
+  - it: allow to define a TLS configuration
+    set:
+      ingress.tls:
+        - hosts:
+            - chat.example.com
+          secretName: chat-tls
+    asserts:
+      - contains:
+          path: spec.rules
+          content:
+            host: chat.example.com
+            http:
+              paths:
+                - path: /
+                  pathType: Prefix
+                  backend:
+                    service:
+                      name: RELEASE-NAME-chat
+                      port:
+                        number: 80
+      - contains:
+          path: spec.tls
+          content:
+            hosts:
+              - chat.example.com
+            secretName: chat-tls
+  - it: allow to define ingress annotations
+    set:
+      ingress.annotations:
+        nginx.ingress.kubernetes.io/rewrite-target: /
+    asserts:
+      - isSubset:
+          path: metadata.annotations
+          content:
+            nginx.ingress.kubernetes.io/rewrite-target: /
+  - it: allow to change chat service port
+    set:
+      service.port: 8080
+    asserts:
+      - contains:
+          path: spec.rules
+          content:
+            host: chat.example.com
+            http:
+              paths:
+                - path: /
+                  pathType: Prefix
+                  backend:
+                    service:
+                      name: RELEASE-NAME-chat
+                      port:
+                        number: 8080
+

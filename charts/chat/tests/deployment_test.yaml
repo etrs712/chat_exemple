@@ -1,0 +1,208 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/helm-unittest/helm-unittest/main/schema/helm-testsuite.json
+suite: test-deployments
+templates:
+  - "*-dep.yaml"
+tests:
+  - it: create 3 deployments
+    asserts:
+      - containsDocument:
+          kind: Deployment
+          apiVersion: apps/v1
+      - hasDocuments:
+          count: 1
+  - it: create a deployment for the chat
+    template: "chat-dep.yaml"
+    asserts:
+      - equal:
+          path: metadata.name
+          value: "RELEASE-NAME-chat"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SESSION_HOST
+            value: "RELEASE-NAME-redis"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SESSION_PORT
+            value: "6379"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: DBSERVER
+            value: "RELEASE-NAME-mysql"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: DBPORT
+            value: "3306"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: DBNAME
+            value: "chat"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: DBUSER
+            value: "root"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: DBPASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-mysql
+                key: "password"
+                optional: false
+  - it: allow to override chat deployments database name
+    template: "chat-dep.yaml"
+    set:
+      chat.database: "a-database-name"
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: DBNAME
+            value: "a-database-name"
+  - it: allow to override chat deployments database server name
+    template: "chat-dep.yaml"
+    set:
+      chat.server: "my-server"
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: DBSERVER
+            value: "my-server"
+  - it: allow to override chat deployments database server host port
+    template: "chat-dep.yaml"
+    set:
+      chat.serverPort: "3307"
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: DBPORT
+            value: "3307"
+  - it: allow to override chat deployments database user name
+    template: "chat-dep.yaml"
+    set:
+      chat.user: "a-user-name"
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: DBUSER
+            value: "a-user-name"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: DBPASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-mysql
+                key: "userPassword"
+                optional: false
+  - it: allow to override chat deployments redis server name
+    template: "chat-dep.yaml"
+    set:
+      chat.redisHost: "my-redis-server"
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SESSION_HOST
+            value: "my-redis-server"
+  - it: allow to override chat deployments redis server host port
+    template: "chat-dep.yaml"
+    set:
+      chat.redisPort: "6380"
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SESSION_PORT
+            value: "6380"
+  - it: create a deployment for the database
+    template: "mysql-dep.yaml"
+    asserts:
+      - equal:
+          path: metadata.name
+          value: "RELEASE-NAME-mysql"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MYSQL_DATABASE
+            value: "chat"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MYSQL_ROOT_PASSWORD_FILE
+            value: "/run/secrets/mysql/password"
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MYSQL_ROOT_PASSWORD
+          any: true
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MYSQL_USER
+          any: true
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MYSQL_PASSWORD
+          any: true
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MYSQL_PASSWORD_FILE
+          any: true
+  - it: allow to override mysql deployments database name
+    template: "mysql-dep.yaml"
+    set:
+      chat.database: "a-database-name"
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MYSQL_DATABASE
+            value: "a-database-name"
+  - it: allow to override mysql deployments database user name
+    template: "mysql-dep.yaml"
+    set:
+      chat.user: "a-user-name"
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MYSQL_USER
+            value: "a-user-name"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MYSQL_ROOT_PASSWORD_FILE
+            value: "/run/secrets/mysql/password"
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MYSQL_ROOT_PASSWORD
+          any: true
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MYSQL_PASSWORD_FILE
+            value: "/run/secrets/mysql/userPassword"
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MYSQL_PASSWORD
+          any: true
+  - it: create a deployment for redis
+    template: "redis-dep.yaml"
+    asserts:
+      - equal:
+          path: metadata.name
+          value: "RELEASE-NAME-redis"

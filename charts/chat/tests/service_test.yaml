@@ -1,0 +1,111 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/helm-unittest/helm-unittest/main/schema/helm-testsuite.json
+suite: test-services
+templates:
+  - "*-svc.yaml"
+tests:
+  - it: create 3 services
+    asserts:
+      - containsDocument:
+          kind: Service
+          apiVersion: v1
+      - hasDocuments:
+          count: 1
+  - it: create a service for the chat
+    template: "chat-svc.yaml"
+    asserts:
+      - equal:
+          path: metadata.name
+          value: "RELEASE-NAME-chat"
+      - contains:
+          path: spec.ports
+          content:
+            port: 80
+            targetPort: http
+            name: http
+      - lengthEqual:
+          path: spec.ports
+          count: 1
+  - it: allow chat service port to be overridden
+    set:
+      service.port: 8080
+    template: "chat-svc.yaml"
+    asserts:
+      - contains:
+          path: spec.ports
+          content:
+            port: 8080
+            targetPort: http
+            name: http
+      - lengthEqual:
+          path: spec.ports
+          count: 1
+  - it: create a service for the database
+    template: "mysql-svc.yaml"
+    asserts:
+      - equal:
+          path: metadata.name
+          value: "RELEASE-NAME-mysql"
+      - contains:
+          path: spec.ports
+          content:
+            port: 3306
+            targetPort: 3306
+      - lengthEqual:
+          path: spec.ports
+          count: 1
+  - it: allow database service name to be overridden
+    set:
+      chat.server: "dbserver"
+    template: "mysql-svc.yaml"
+    asserts:
+      - equal:
+          path: metadata.name
+          value: "dbserver"
+  - it: allow database service port to be overridden
+    set:
+      chat.serverPort: 3307
+    template: "mysql-svc.yaml"
+    asserts:
+      - contains:
+          path: spec.ports
+          content:
+            port: 3307
+            targetPort: 3306
+      - lengthEqual:
+          path: spec.ports
+          count: 1
+  - it: create a service for redis
+    template: "redis-svc.yaml"
+    asserts:
+      - equal:
+          path: metadata.name
+          value: "RELEASE-NAME-redis"
+      - contains:
+          path: spec.ports
+          content:
+            port: 6379
+            targetPort: 6379
+      - lengthEqual:
+          path: spec.ports
+          count: 1
+  - it: allow redis service name to be overridden
+    set:
+      chat.redisHost: "cache"
+    template: "redis-svc.yaml"
+    asserts:
+      - equal:
+          path: metadata.name
+          value: "cache"
+  - it: allow redis service port to be overridden
+    set:
+      chat.redisPort: 6380
+    template: "redis-svc.yaml"
+    asserts:
+      - contains:
+          path: spec.ports
+          content:
+            port: 6380
+            targetPort: 6379
+      - lengthEqual:
+          path: spec.ports
+          count: 1
