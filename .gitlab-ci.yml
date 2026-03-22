@@ -100,7 +100,24 @@ lint-chart:
     - helm lint charts/chat
   needs: []
 
-test-chart:
+test-chart:unit:
+  image:
+    name: alpine/helm:4.0.4
+    entrypoint: [""]
+  stage: test-chart
+  before_script:
+    - helm plugin install https://github.com/helm-unittest/helm-unittest.git --verify=false
+  script:
+    - helm unittest -o test-output.xml -t junit charts/chat
+  artifacts:
+    when: always
+    paths:
+      - test-output.xml
+    reports:
+      junit: test-output.xml
+  needs: []
+
+test-chart:functional:
   extends: .docker
   stage: test-chart
   variables:
@@ -132,6 +149,7 @@ test-chart:
   needs:
     - test
     - lint-chart
+    - test-chart:unit
     - build-chat-image
   rules:
     - if: $CI_COMMIT_TAG
@@ -152,13 +170,15 @@ build-chart:
       - archives/
   needs:
     - lint-chart
+    - test-chart:unit
 
 upload-chart:
   image: curlimages/curl:latest
   stage: deploy
   needs:
     - build-chart
-    - test-chart
+    - test-chart:unit
+    - test-chart:functional
   script:
     - export archive=$(ls archives/chat-*.tgz)
     - curl --fail-with-body --request POST --user gitlab-ci-token:$CI_JOB_TOKEN
@@ -177,7 +197,8 @@ upload-chart-oci:
   stage: deploy
   needs:
     - build-chart
-    - test-chart
+    - test-chart:unit
+    - test-chart:functional
   script:
     - helm registry login ${CI_REGISTRY} -u ${CI_REGISTRY_USER} -p ${CI_REGISTRY_PASSWORD}
     - helm push archives/chat-*.tgz oci://${CI_REGISTRY_IMAGE}/charts
