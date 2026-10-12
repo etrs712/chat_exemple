@@ -2,7 +2,7 @@
 
 Si on respecte les recommandations, notamment en utilisant un conteneur différent
 pour chaque service, on se retrouve rapidement avec des applications
-nécessitant le démarrage plusieurs conteneurs.
+nécessitant le démarrage de plusieurs conteneurs.
 
 Dans cet exemple, nous avons une application php qui utilise une base de données mysql.
 
@@ -10,13 +10,13 @@ Pour la partie base de données, une [image mysql](https://hub.docker.com/_/mysq
 peut être utilisée sans modification.
 
 Pour la partie php, on partira d'une [image apache-php](https://hub.docker.com/_/php),
-_php:8.5.3-apache-trixie_, dans laquelle on va ajouter un driver mysql et
+_php:8.5.12-apache-trixie_, dans laquelle on va ajouter un driver mysql et
 [les sources](php/chat_php) de notre application php.  
 Les étapes de construction de l'image php sont décrites dans [php/Dockerfile](php/Dockerfile).
 
 ## Dev in container
 
-L'environnement de developpement dans un conteneur utilise deux conteneurs,
+L'environnement de développement dans un conteneur utilise deux conteneurs,
 un conteneur _mariadb_ pour la base de données et un conteneur avec _php_ pour la partie web.
 
 Initialisation de la base de données :
@@ -40,7 +40,7 @@ php -S 0.0.0.0:8080
 L'application devrait être accessible sur la machine locale, via le port 8080 :
 <http://localhost:8080> ou <http://localhost:8080/chat.php?pseudo=Julie&id=1>
 
-## Construction des images et démarrage manuel des containers (en local)
+## Construction des images et démarrage manuel des conteneurs (en local)
 
 On peut donc construire une image pour la partie web/php en utilisant la commande docker build :
 
@@ -48,15 +48,15 @@ On peut donc construire une image pour la partie web/php en utilisant la command
 docker build --tag demo/chat php
 ```
 
-Il reste ensuite à démarrer les deux containers, celui de la base de données et celui de la partie web.
+Il reste ensuite à démarrer les deux conteneurs, celui de la base de données et celui de la partie web.
 
-<ins>Démarrage base de données :</ins>
+<ins>Démarrage de la base de données :</ins>
 
 ```bash
 docker run -d --name mysql --rm -e MYSQL_ROOT_PASSWORD=monsecret mysql:8.4
 ```
 
-Attendre un peu que la base de donnée démarre, puis initialiser la base de données à partir de sa sauvegarde :
+Attendre un peu que la base de données démarre, puis initialiser la base de données à partir de sa sauvegarde :
 
 ```bash
 cat chat.mysql | docker exec -i mysql mysql -u root -pmonsecret
@@ -70,7 +70,7 @@ en utilisant la commande suivante :
 docker exec -t mysql mysql -u root -pmonsecret chat -e "select * from message;"
 ```
 
-Si tout c'est bien passé, on devrait obtenir le résultat suivant :
+Si tout s'est bien passé, on devrait obtenir le résultat suivant :
 
 ```text
 mysql: [Warning] Using a password on the command line interface can be insecure.
@@ -95,8 +95,8 @@ mysql: [Warning] Using a password on the command line interface can be insecure.
 docker run --rm -d -p 9000:80 --link mysql -e DBSERVER=mysql -e DBUSER=root -e DBPASSWORD=monsecret --name chat demo/chat
 ```
 
-Le lien entre le container mysql et la partie php est possible grâce à la partie `--link mysql`,
-ce qui permet à la partie apache/php d'accéder au conteneur mysql en utilisant _msyql_, comme nom de machine \([docker agit comme un mini serveur dhcp, pour attribuer des adresses ip aux conteneurs, et comme un mini dns, pour fournir de la résolution de noms entre conteneurs](https://docs.docker.com/config/containers/container-networking/#ip-address-and-hostname)\).
+Le lien entre le conteneur mysql et la partie php est possible grâce à la partie `--link mysql`,
+ce qui permet à la partie apache/php d'accéder au conteneur mysql en utilisant _mysql_, comme nom de machine \([docker agit comme un mini serveur dhcp, pour attribuer des adresses IP aux conteneurs, et comme un mini dns, pour fournir de la résolution de noms entre conteneurs](https://docs.docker.com/config/containers/container-networking/#ip-address-and-hostname)\).
 
 Le chat devrait être accessible sur la machine locale, via le port 9000 :
 <http://localhost:9000> ou <http://localhost:9000/chat.php?pseudo=Julie&id=1>
@@ -143,7 +143,7 @@ services:
 Les conteneurs fournissant les deux services seront placés dans un sous réseau spécifique,
 isolé des autres conteneurs de l'hôte (cf. parties `networks` du fichier [compose.yaml](compose.yaml)).  
 &Agrave; part en ce qui concerne le réseau, la configuration des conteneurs de chaque service
-est identique à celle de la partie où les containeurs étaient créées manuellement.
+est identique à celle de la partie où les conteneurs étaient créés manuellement.
 
 La création et le démarrage des conteneurs se fait avec la commande `docker compose up` :
 
@@ -151,7 +151,7 @@ La création et le démarrage des conteneurs se fait avec la commande `docker co
 - `docker compose up -d`  : création et lancement de tous les conteneurs en arrière plan
 - `docker compose up -d mysql`: création et lancement du conteneur _mysql_ en arrière plan
 
-L'arrêt des conteneur se fait avec la commande `docker compose down` qui arrête tous les conteneurs
+L'arrêt des conteneurs se fait avec la commande `docker compose down` qui arrête tous les conteneurs
 définis dans les services du fichier [compose.yaml](compose.yaml) et les supprime.
 
 La commande `docker compose` (ou `docker-compose`) permet également de manipuler les conteneurs définis
@@ -197,6 +197,6 @@ docker compose down
 - Documentation fichier **Dockerfile** : <https://docs.docker.com/engine/reference/builder/>
 - Documentation commande **docker compose** : <https://docs.docker.com/compose/reference/>
 - Spécification fichier **compose.yaml** : <https://github.com/compose-spec/compose-spec/blob/master/spec.md>
-- Tutoriel sur la _conteneurisation* (et bien plus...) en français : <https://blog.stephane-robert.info/docs/conteneurs/introduction/>
+- Tutoriel sur la *conteneurisation* (et bien plus...) en français : <https://blog.stephane-robert.info/docs/conteneurs/introduction/>
 - Piplelines GitLab : <https://docs.gitlab.com/ci/yaml/>
 - Github Actions : <https://github.com/features/actions>
