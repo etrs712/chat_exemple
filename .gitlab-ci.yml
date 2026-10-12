@@ -48,9 +48,8 @@ test:
     - "curl -s 'http://localhost:8080/chat.php?pseudo=Julie&id=1' | grep -e 'pseudo : <span>Julie</span>' || exit 3"
     - "curl -s 'http://localhost:8080/chat.php?pseudo=Julie&id=1' | grep -e 'Chat: sortie de ski' || exit 4"
 
-build-chat-image:
+.docker:
   image: docker:29.9.0-cli@sha256:1a4c7cb63513f349bdad01fcc6e0f3f2f67d37b9da86f14dc0d4a0942eecda00
-  stage: build-image
   tags:
     - $DOCKER_RUNNER
   services:
@@ -60,6 +59,10 @@ build-chat-image:
       command:
         - "--feature"
         - "containerd-snapshotter=true"
+
+build-chat-image:
+  extends: .docker
+  stage: build-image
   variables:
     DOCKER_BUILDKIT: 1
     TAG: ${CI_COMMIT_REF_SLUG}
