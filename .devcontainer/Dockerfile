@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/devcontainers/php:3-8.5-trixie
+FROM mcr.microsoft.com/devcontainers/php:4-8.5-trixie@sha256:129510edd8fad5245bc474cc6df590714fe80f516a1f17acb22558e2e40e7ab3
 
 # Install MariaDB client
 RUN apt-get update && export DEBIAN_FRONTEND=noninteractive \
