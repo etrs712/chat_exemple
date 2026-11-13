@@ -49,11 +49,11 @@ test:
     - "curl -s 'http://localhost:8080/chat.php?pseudo=Julie&id=1' | grep -e 'Chat: sortie de ski' || exit 4"
 
 .docker:
-  image: docker:29.9.2-cli@sha256:5e6baf67325a79f64ed3bed6863954d5e05d0f3d4e57cbdb14809346814bbfdb
+  image: docker:29.9.3-cli@sha256:5a7af0dcb0e46c803efe9b45371dd21cb500e5b4453250394ac6f06d49b6e6f1
   tags:
     - $DOCKER_RUNNER
   services:
-    - name: docker:29.9.2-dind@sha256:9e79b879b177fbd72c34376a3dd3d91747da5db49e1f560f76aea59561471977
+    - name: docker:29.9.3-dind@sha256:7bf70dcb85c822e3fa6f2d332143e474b99147b9d7b39102b0cfe8b04a7dd61b
       variables:
         DOCKER_DRIVER: overlayfs
       command:
