@@ -14,7 +14,7 @@ workflow:
     - if: $CI_COMMIT_BRANCH
 
 test:
-  image: php:8.5.13-apache-trixie@sha256:0a785eab8b7eb4836f9c6093771c8ea15ff8ba7269444f3da70a1d33d15fe664
+  image: php:8.5.13-apache-trixie@sha256:256c25149bca6639f538ece3c5dda90684409227dec546b87ca174950569b8f1
   services:
     # - name: docker.io/library/mariadb:10.11
     - name: docker.io/library/mysql:8.4
