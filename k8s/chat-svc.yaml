@@ -3,6 +3,7 @@ kind: Service
 metadata:
   name: chat
 spec:
+  type: LoadBalancer
   selector:
     app: chat
     tiers: php
