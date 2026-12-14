@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mysql
+  labels:
+    app: chat
+    tiers: mysql
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: chat
+      tiers: mysql
+  template:
+    metadata:
+      labels:
+        app: chat
+        tiers: mysql
+    spec:
+      volumes:
+        - name: mysql-data
+          persistentVolumeClaim:
+            claimName: mysql
+        - name: init-base
+          configMap:
+            name: mysql
+      containers:
+      - name: mysql
+        image: docker.io/library/mysql:8.4
+        env:
+          - name: MYSQL_ROOT_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                key: password
+                name: mysql
+        volumeMounts:
+          - name: mysql-data
+            mountPath: /var/lib/mysql
+          - name: init-base
+            mountPath: /docker-entrypoint-initdb.d/
+        resources:
+          requests:
+            memory: "500Mi"
+            cpu: "400m"
+          limits:
+            memory: "1Gi"
+            cpu: "1"
+        ports:
+        - containerPort: 3306
+          name: mysql

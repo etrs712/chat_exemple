@@ -1,0 +1,51 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: chat
+    tiers: php
+  name: chat
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: chat
+      tiers: php
+  template:
+    metadata:
+      labels:
+        app: chat
+        tiers: php
+    spec:
+      volumes:
+        - name: secret-mysql
+          secret:
+            secretName: mysql
+            items:
+              - key: password
+                path: mysql-password
+      containers:
+      - image: registry.gitlab.com/etrs712/chat_exemple/chat:v1.0.0
+        name: chat
+        env:
+          - name: DBSERVER
+            value: mysql
+          - name: DBNAME
+            value: chat
+          - name: DBUSER
+            value: root
+          - name: DBPASSWORD_FILE
+            value: /etc/chat//mysql-password
+        volumeMounts:
+          - name: secret-mysql
+            mountPath: /etc/chat/
+        ports:
+        - containerPort: 80
+          name: http
+        resources:
+          requests:
+            cpu: "200m"
+            memory: "200Mi"
+          limits:
+            cpu: "350m"
+            memory: "500Mi"
