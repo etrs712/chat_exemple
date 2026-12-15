@@ -22,7 +22,7 @@ services:
       start_interval: 5s
 
   chat:
-    image: "registry.gitlab.com/etrs712/exemple_chat/chat:main"
+    image: "registry.gitlab.com/etrs712/exemple_chat/chat:v2.0.0"
     build:
       context: php
       dockerfile: Dockerfile
@@ -48,6 +48,19 @@ services:
     depends_on:
       mysql:
         condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  redis:
+    image: "docker.io/library/redis:7.4.12@sha256:b6b6e3dc0c0952737748e55d5d885272840c7e42ba41ab1d5489f693419882f5"
+    networks:
+      - demonet
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 4
+      start_period: 10s
 
 networks:
   demonet:
