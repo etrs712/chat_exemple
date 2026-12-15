@@ -32,7 +32,7 @@ spec:
             - "-c"
             - 'until nc mysql 3306 ; do sleep 5 ; done'
       containers:
-      - image: registry.gitlab.com/etrs712/chat_exemple/chat:v1.0.0
+      - image: registry.gitlab.com/etrs712/chat_exemple/chat:v2.0.0
         name: chat
         env:
           - name: DBSERVER
