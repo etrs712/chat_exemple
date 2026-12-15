@@ -50,3 +50,11 @@ spec:
         ports:
         - containerPort: 3306
           name: mysql
+        livenessProbe:
+          tcpSocket:
+            port: 3306
+        startupProbe:
+          tcpSocket:
+            port: 3306
+          periodSeconds: 5
+          failureThreshold: 30
