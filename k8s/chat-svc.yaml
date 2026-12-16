@@ -2,6 +2,9 @@ apiVersion: v1
 kind: Service
 metadata:
   name: chat
+  labels:
+    app: chat
+    tiers: php
 spec:
   type: ClusterIP
   selector:

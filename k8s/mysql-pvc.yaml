@@ -6,6 +6,9 @@ metadata:
     app: chat
     tiers: mysql
 spec:
+  # si on n'utilise pas le fournisseur par défaut
+  # on peut choisir lequel on utilise en renseigant
+  # l'attribut storageClassName
   # storageClassName: microk8s-hostpath
   resources:
     requests:
