@@ -29,6 +29,8 @@ spec:
       containers:
       - name: mysql
         image: docker.io/library/mysql:8.4
+        args:
+          - "--max_connections=1000"
         env:
           - name: MYSQL_ROOT_PASSWORD
             valueFrom:
