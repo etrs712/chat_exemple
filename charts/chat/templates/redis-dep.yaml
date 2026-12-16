@@ -1,0 +1,50 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "redis.fullname" . | quote }}
+  labels:
+    app: chat
+    tiers: session-cache
+    {{- include "chat.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: chat
+      tiers: session-cache
+      {{- include "chat.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        app: chat
+        tiers: session-cache
+        {{- include "chat.labels" . | nindent 8 }}
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      containers:
+        - name: redis
+          image: "{{ .Values.redis.image.repository }}:{{ .Values.redis.image.tag }}"
+          imagePullPolicy: {{ .Values.redis.image.pullPolicy }}
+          resources:
+            limits:
+              memory: "128Mi"
+              cpu: "300m"
+            requests:
+              memory: "20Mi"
+              cpu: "75m"
+          ports:
+            - containerPort: 6379
+          livenessProbe:
+            exec:
+              command:
+                - "redis-cli"
+                - "ping"
+          startupProbe:
+            failureThreshold: 10
+            periodSeconds: 5
+            tcpSocket:
+              port: 6379

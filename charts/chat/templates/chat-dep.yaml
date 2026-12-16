@@ -1,0 +1,91 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: chat
+    tiers: web
+    {{- include "chat.labels" . | nindent 4 }}
+  name: {{ include "chat.fullname" . | quote}}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: chat
+      tiers: web
+      lang: php
+      {{- include "chat.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        app: chat
+        tiers: web
+        lang: php
+        {{- include "chat.labels" . | nindent 8 }}
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      {{- with .Values.chat.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      initContainers:
+        - name: wait-for-mysql
+          image: docker.io/library/busybox:1.36.1
+          command:
+            - 'sh'
+            - '-c'
+            - 'until nc $(DBSERVER) $(DBPORT); do echo "Waiting for MySQL..."; sleep 5; done;'
+          env:
+            - name: DBSERVER
+              value: {{ include "mysql.serviceName" . | quote }}
+            - name: DBPORT
+              value: {{ .Values.chat.serverPort | default 3306 | quote }}
+        - name: wait-for-redis
+          image: docker.io/library/busybox:1.36.1
+          command:
+            - 'sh'
+            - '-c'
+            - 'until nc $(SESSION_HOST) $(SESSION_PORT); do echo "Waiting for Redis..."; sleep 5; done;'
+          env:
+            - name: SESSION_HOST
+              value: {{ include "redis.serviceName" . | quote }}
+            - name: SESSION_PORT
+              value: {{ .Values.chat.redisPort | default 6379 | quote }}
+      containers:
+        - name: chat
+          image: "{{ .Values.chat.image.repository }}:{{ .Values.chat.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.chat.image.pullPolicy }}
+          env:
+            - name: SESSION_HOST
+              value: {{ include "redis.serviceName" . | quote }}
+            - name: SESSION_PORT
+              value: {{ .Values.chat.redisPort | default 6379 | quote }}
+            - name: DBSERVER
+              value: {{ include "mysql.serviceName" . | quote }}
+            - name: DBPORT
+              value: {{ .Values.chat.serverPort | default 3306 | quote }}
+            - name: DBNAME
+              value: {{ .Values.chat.database | default "chat" | quote }}
+            - name: DBUSER
+              value: {{ .Values.chat.user | default "root" | quote }}
+            - name: DBPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "mysql.fullname" . | quote }}
+                  key: {{ eq (default "root" .Values.chat.user) "root" | ternary "password" "userPassword" | quote }}
+                  optional: false
+          ports:
+            - containerPort: 80
+              name: http
+          resources:
+            requests:
+              memory: "200Mi"
+              cpu: "200m"
+            limits:
+              memory: "500Mi"
+              cpu: "350m"
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 80

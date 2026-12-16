@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: "{{ include "chat.fullname" . }}-test2-chat-access"
+  labels:
+    {{- include "chat.labels" . | nindent 4 }}
+  annotations:
+    "helm.sh/hook": test
+spec:
+  containers:
+    - name: bash
+      image: busybox
+      command: [ 'sh', '-c' ]
+      args:
+        - |
+          wget -q -O res.html '{{ include "chat.fullname" . }}:{{ .Values.service.port }}/chat.php?pseudo=Julie&id=1' || exit 1
+          grep -e 'pseudo : <span>Julie</span>' res.html || exit 2
+          grep -e 'Chat: sortie de ski' res.html || exit 3
+  restartPolicy: Never

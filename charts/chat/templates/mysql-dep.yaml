@@ -1,0 +1,79 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "mysql.fullname" . | quote }}
+  labels:
+    app: chat
+    tiers: bd
+    {{- include "chat.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      app: mysql
+      tiers: bd
+      {{- include "chat.selectorLabels" . | nindent 6 }}
+  replicas: 1
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: mysql
+        tiers: bd
+        {{- include "chat.labels" . | nindent 8 }}
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      volumes:
+        - name: mysql-data
+          persistentVolumeClaim:
+            claimName: {{ include "mysql.fullname" . | quote }}
+        - name: init-base
+          configMap:
+            name: {{ include "mysql.fullname" . | quote }}
+        - name: mysql-secret
+          secret:
+            secretName: {{ include "mysql.fullname" . | quote }}
+      containers:
+        - name: mysql
+          image: "{{ .Values.mysql.image.repository }}:{{ .Values.mysql.image.tag }}"
+          imagePullPolicy: {{ .Values.mysql.image.pullPolicy }}
+          args:
+            - "--max_connections=1000"
+          resources:
+            requests:
+              memory: "500Mi"
+              cpu: "400m"
+            limits:
+              memory: "1Gi"
+              cpu: "1"
+          ports:
+            - containerPort: 3306
+              name: mysql
+          env:
+            - name: MYSQL_DATABASE
+              value: {{ .Values.chat.database | default "chat" | quote }}
+            - name: MYSQL_ROOT_PASSWORD_FILE
+              value: "/run/secrets/mysql/password"
+            {{- if ne (default "root" .Values.chat.user) "root"}}
+            - name: MYSQL_USER
+              value: {{ .Values.chat.user | default "root" | quote }}
+            - name: MYSQL_PASSWORD_FILE
+              value: "/run/secrets/mysql/userPassword"
+            {{- end }}
+          volumeMounts:
+            - name: mysql-data
+              mountPath: /var/lib/mysql
+            - name: init-base
+              mountPath: /docker-entrypoint-initdb.d/
+            - mountPath: "/run/secrets/mysql"
+              name: mysql-secret
+          livenessProbe:
+            tcpSocket:
+              port: 3306
+          startupProbe:
+            tcpSocket:
+              port: 3306
+            failureThreshold: 10
+            periodSeconds: 15
