@@ -11,6 +11,8 @@
         // "ms-vscode-remote.vscode-remote-extensionpack",
         // dev in container
         "ms-vscode-remote.remote-containers",
+        // Visual Studio Code Kubernetes Tools
+        "ms-kubernetes-tools.vscode-kubernetes-tools",
         // yaml
         "redhat.vscode-yaml"
     ],
