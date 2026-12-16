@@ -4,6 +4,9 @@ variables:
 stages:
   - test
   - build-image
+  - test-chart
+  - build-chart
+  - deploy
 
 workflow:
   rules:
@@ -87,3 +90,99 @@ build-chat-image:
       variables:
         TAG: ${CI_COMMIT_TAG}
     - when: always
+
+lint-chart:
+  image:
+    name: alpine/helm:4.0.4
+    entrypoint: [""]
+  stage: test-chart
+  script:
+    - helm lint charts/chat
+  needs: []
+
+test-chart:
+  extends: .docker
+  stage: test-chart
+  variables:
+    TAG: ${CI_COMMIT_REF_SLUG}
+    HELM_VERSION: v4.1.3
+    KIND_VERSION: v0.31.0
+    KUBECTL_VERSION: v1.35.0
+  before_script:
+    - wget https://get.helm.sh/helm-${HELM_VERSION}-linux-amd64.tar.gz
+        && tar -xzf helm-${HELM_VERSION}-linux-amd64.tar.gz
+        && install -m 755 linux-amd64/helm /usr/local/bin/
+    - wget https://github.com/kubernetes-sigs/kind/releases/download/${KIND_VERSION}/kind-linux-amd64
+        && install -m 755 kind-linux-amd64 /usr/local/bin/kind
+    - wget https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl
+        && install -m 755 kubectl /usr/local/bin/
+    - kind create cluster --name test-cluster --wait 3m --config=./.gitlab/tests/kind-config.yaml
+    - '[[ -n "${KUBECONFIG}" ]] || export KUBECONFIG="${HOME}/.kube/config"'
+    - sed -i -E -e 's/localhost|0\.0\.0\.0/docker/g' "${KUBECONFIG}"
+  script:
+    - kind load image-archive images/chat_${TAG}.tar.gz --name test-cluster
+    - helm --kube-context="kind-test-cluster" install --wait --timeout=10m --namespace=default chat charts/chat --set chat.image.repository=${CI_REGISTRY_IMAGE}/chat,chat.image.tag=${TAG}
+    - helm --kube-context="kind-test-cluster" test chat --namespace default
+    - helm --kube-context="kind-test-cluster" status chat --namespace default
+    - kubectl --context="kind-test-cluster" port-forward -n default svc/chat 8080:80 &
+    - sleep 5
+    - "wget -q -O res.html 'http://localhost:8080/chat.php?pseudo=Julie&id=1' || exit 1"
+    - "grep -e 'pseudo : <span>Julie</span>' res.html || exit 2"
+    - "grep -e 'Chat: sortie de ski' res.html || exit 3"
+  needs:
+    - test
+    - lint-chart
+    - build-chat-image
+  rules:
+    - if: $CI_COMMIT_TAG
+      variables:
+        TAG: ${CI_COMMIT_TAG}
+    - when: always
+
+build-chart:
+  stage: build-chart
+  image:
+    name: alpine/helm:4.0.4
+    entrypoint: [""]
+  script:
+    - mkdir archives
+    - helm package charts/chat -d archives/
+  artifacts:
+    paths:
+      - archives/
+  needs:
+    - lint-chart
+
+upload-chart:
+  image: curlimages/curl:latest
+  stage: deploy
+  needs:
+    - build-chart
+    - test-chart
+  script:
+    - export archive=$(ls archives/chat-*.tgz)
+    - curl --fail-with-body --request POST --user gitlab-ci-token:$CI_JOB_TOKEN
+      --form "chart=@${archive}"
+      "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/helm/api/dev/charts"
+  rules:
+    - if: $CI_COMMIT_TAG
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    # - if: $CI_COMMIT_REF_PROTECTED
+    - when: never
+
+upload-chart-oci:
+  image:
+    name: alpine/helm:4.0.4
+    entrypoint: [""]
+  stage: deploy
+  needs:
+    - build-chart
+    - test-chart
+  script:
+    - helm registry login ${CI_REGISTRY} -u ${CI_REGISTRY_USER} -p ${CI_REGISTRY_PASSWORD}
+    - helm push archives/chat-*.tgz oci://${CI_REGISTRY_IMAGE}/charts
+  rules:
+    - if: $CI_COMMIT_TAG
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    # - if: $CI_COMMIT_REF_PROTECTED
+    - when: never
